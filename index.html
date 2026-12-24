@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NearSight — See the rug before it pulls you</title>
+  <meta name="description" content="NearSight is a read-only crypto-AI rug-risk agent for NEAR NEP-141 tokens. Live holder discovery, contract checks and a 0–100 score with every tool step explained. No wallet connect. No sign-up. No keys." />
+  <meta property="og:title" content="NearSight — See the rug before it pulls you" />
+  <meta property="og:description" content="A read-only AI agent that scores NEAR token rug risk 0–100 from live on-chain and market data. No wallet connect." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="NearSight" />
+  <meta name="twitter:description" content="Read-only rug-risk agent for NEAR NEP-141 tokens. No wallet connect. No sign-up. No keys." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2300a877'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='ui-sans-serif,system-ui,sans-serif' font-size='13' font-weight='700' fill='white'%3ENS%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050a08;
+      --bg2: #07120d;
+      --panel: #0a140f;
+      --panel-solid: #0c1712;
+      --card: rgba(255, 255, 255, 0.035);
+      --ink: #eef7f2;
+      --muted: #9db4a7;
+      --line: rgba(255, 255, 255, 0.10);
+      --accent: #00d99f;
+      --accent-deep: #00a877;
+      --accent-ink: #c9f7e4;
+      --accent-soft: rgba(0, 217, 159, 0.14);
+      --warm: #ff7a45;
+      --ok: #2ee6a8;
+      --ok-bg: rgba(46, 230, 168, 0.12);
+      --warn: #ffb020;
+      --warn-bg: rgba(255, 176, 32, 0.12);
+      --bad: #ff7070;
+      --bad-bg: rgba(255, 107, 107, 0.12);
+      --radius: 20px;
+      --ease: cubic-bezier(.22, 1, .36, 1);
+      --nav-h: 64px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1000px 520px at 85% -10%, rgba(0, 217, 159, 0.14) 0%, transparent 55%),
+        radial-gradient(800px 460px at -10% 18%, rgba(255, 122, 69, 0.08) 0%, transparent 50%),
+        linear-gradient(180deg, #060d0a 0%, var(--bg) 45%, var(--bg2) 100%);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+    ::selection { background: rgba(0, 217, 159, 0.35); }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    section[id] { scroll-margin-top: calc(var(--nav-h) + 16px); }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 1.25rem; }
+    .skip-link {
+      position: absolute; left: -9999px; top: 0; z-index: 100;
+      background: var(--accent-deep); color: #fff; padding: .6rem 1rem; border-radius: 0 0 12px 0;
+      font-weight: 700; text-decoration: none;
+    }
+    .skip-link:focus { left: 0; }
+
+    /* Scroll reveal */
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(26px);
+      transition: opacity .85s var(--ease), transform .85s var(--ease);
+      transition-delay: var(--d, 0s);
+    }
+    [data-reveal].in { opacity: 1; transform: none; }
+
+    /* Reading progress */
+    #scrollProgress {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--warm));
+      z-index: 80; transition: width .1s linear;
+    }
+
+    /* Nav */
+    .nav {
+      position: sticky; top: 0; z-index: 70; height: var(--nav-h);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      background: rgba(5, 10, 8, 0.72);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      max-width: 1160px; height: 100%; margin: 0 auto; padding: 0 1.25rem;
+      display: flex; align-items: center; gap: 1.5rem; position: relative;
+    }
+    .brand { display: inline-flex; align-items: center; gap: .6rem; color: var(--ink); text-decoration: none; font-weight: 850; letter-spacing: -.02em; font-size: 1.08rem; }
+    .brand .mark {
+      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: 0 0 auto;
+      background: linear-gradient(135deg, #00e3a5, #008f66);
+      box-shadow: 0 6px 18px rgba(0, 217, 159, .35);
+      color: #fff;
+    }
+    .brand small { display: block; font-size: .62rem; font-weight: 650; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; line-height: 1.2; }
+    .nav-links { display: flex; gap: 1.35rem; margin-left: auto; align-items: center; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: .93rem; font-weight: 600; transition: color .2s var(--ease); }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-cta {
+      padding: .55rem 1.05rem !important; border-radius: 999px; color: #04150d !important; font-weight: 800 !important;
+      background: linear-gradient(135deg, #00e3a5, #00b57f);
+      box-shadow: 0 6px 18px rgba(0, 217, 159, .30);
+      transition: transform .2s var(--ease), box-shadow .2s var(--ease) !important;
+    }
+    .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(0, 217, 159, .4); }
+    .menu-btn {
+      display: none; margin-left: auto; background: var(--card); border: 1px solid var(--line);
+      color: var(--ink); border-radius: 10px; padding: .45rem .7rem; font-size: 1rem; cursor: pointer; line-height: 1;
+    }
+
+    /* Hero */
+    .hero { padding: 4.75rem 0 3.5rem; position: relative; }
+    .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 3rem; align-items: center; }
+    .badge {
+      display: inline-flex; align-items: center; gap: .45rem;
+      padding: .34rem .8rem; border-radius: 999px;
+      background: var(--accent-soft); border: 1px solid rgba(0, 217, 159, .3);
+      color: var(--accent-ink); font-size: .78rem; font-weight: 700; letter-spacing: .04em;
+      margin-bottom: 1.15rem; text-transform: uppercase;
+    }
+    .badge i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--accent); display: inline-block; box-shadow: 0 0 0 4px rgba(0,217,159,.18); animation: pulseDot 2.2s var(--ease) infinite; }
+    @keyframes pulseDot { 0%,100% { box-shadow: 0 0 0 3px rgba(0,217,159,.20);} 50% { box-shadow: 0 0 0 7px rgba(0,217,159,.05);} }
+    .hero h1 {
+      margin: 0 0 1.1rem; font-size: clamp(2.55rem, 6vw, 4.3rem);
+      letter-spacing: -0.035em; line-height: 1.06; font-weight: 900;
+    }
+    .gradient-text {
+      background: linear-gradient(92deg, #00e3a5 0%, #63f2c4 45%, #ffb37a 110%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero-sub { margin: 0 0 1.8rem; color: var(--muted); font-size: 1.13rem; max-width: 54ch; }
+    .hero-sub strong { color: var(--ink); }
+    .cta-row { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin-bottom: 1.5rem; }
+    .btn {
+      display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; cursor: pointer;
+      font: inherit; font-weight: 800; font-size: .98rem; border-radius: 14px; padding: .9rem 1.45rem;
+      border: 1px solid transparent; transition: transform .2s var(--ease), box-shadow .2s var(--ease), background .2s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #00e3a5, #00a877); color: #fff;
+      box-shadow: 0 12px 28px rgba(0, 168, 119, .35);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(0, 168, 119, .45); }
+    .btn-ghost { background: var(--card); border-color: var(--line); color: var(--ink); }
+    .btn-ghost:hover { transform: translateY(-2px); border-color: rgba(0, 217, 159, .45); background: var(--accent-soft); }
+    .trust-row { display: flex; flex-wrap: wrap; gap: .5rem .75rem; }
+    .trust-chip {
+      display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 650; color: var(--muted);
+      background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 999px; padding: .35rem .75rem;
+    }
+    .trust-chip .tick { color: var(--accent); font-weight: 900; }
+
+    /* Hero showcase */
+    .showcase {
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border: 1px solid var(--line); border-radius: 24px; padding: 1.15rem 1.25rem 1.3rem;
+      box-shadow: 0 30px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(0,217,159,.06) inset;
+      position: relative;
+    }
+    .showcase::before {
+      content: ""; position: absolute; inset: -40% -20% auto auto; width: 320px; height: 320px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,217,159,.20), transparent 65%); pointer-events: none;
+    }
+    .show-head { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; position: relative; }
+    .show-head .dots { display: flex; gap: .4rem; }
+    .show-head .dots i { width: .65rem; height: .65rem; border-radius: 50%; display: block; }
+    .show-head .dots i:nth-child(1) { background: #ff7070; }
+    .show-head .dots i:nth-child(2) { background: #ffb020; }
+    .show-head .dots i:nth-child(3) { background: var(--accent); }
+    .show-head .win-title { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .82rem; color: var(--muted); }
+    .show-head .live-pill { margin-left: auto; font-size: .7rem; font-weight: 800; letter-spacing: .08em; color: var(--accent); border: 1px solid rgba(0,217,159,.35); padding: .2rem .55rem; border-radius: 999px; background: var(--accent-soft); }
+    .tool-rows { list-style: none; margin: 0 0 1.1rem; padding: 0; display: grid; gap: .5rem; position: relative; }
+    .tool-rows li {
+      display: flex; align-items: center; gap: .6rem; font-size: .88rem; color: var(--muted);
+      background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 12px; padding: .55rem .75rem;
+    }
+    .tool-rows .ok-mark { color: var(--ok); font-weight: 850; font-size: .78rem; }
+    .tool-rows code { margin-left: auto; }
+    .verdict-rows { display: grid; gap: .8rem; position: relative; }
+    .verdict-row { border-radius: 16px; border: 1px solid var(--line); padding: .9rem 1rem; background: rgba(0,0,0,.25); }
+    .verdict-row.good { border-color: rgba(46,230,168,.35); background: var(--ok-bg); }
+    .verdict-row.bad { border-color: rgba(255,112,112,.35); background: var(--bad-bg); }
+    .verdict-row .v-top { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+    .verdict-row .v-sym { font-weight: 850; font-size: 1.02rem; }
+    .verdict-row .v-score { margin-left: auto; font-weight: 900; font-size: 1.25rem; letter-spacing: -.02em; }
+    .verdict-row.good .v-score { color: var(--ok); }
+    .verdict-row.bad .v-score { color: var(--bad); }
+    .verdict-row .v-label { font-size: .8rem; font-weight: 800; letter-spacing: .06em; }
+    .verdict-row.good .v-label { color: var(--ok); }
+    .verdict-row.bad .v-label { color: var(--bad); }
+    .verdict-row p { margin: .35rem 0 0; font-size: .88rem; color: var(--muted); }
+    .bar-track { height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: .65rem; }
+    .bar-fill { height: 100%; width: var(--w, 0%); border-radius: inherit; animation: fillbar 1.5s var(--ease) .5s both; }
+    .bar-fill.good { background: linear-gradient(90deg, #00a877, var(--ok)); }
+    .bar-fill.bad { background: linear-gradient(90deg, #ff9a45, var(--bad)); }
+    @keyframes fillbar { from { width: 0; } to { width: var(--w, 0%); } }
+    .show-note { margin: .9rem 0 0; font-size: .8rem; color: var(--muted); position: relative; }
+    .show-note a { color: var(--accent); font-weight: 700; text-decoration: none; }
+    .show-note a:hover { text-decoration: underline; }
+
+    /* Stats */
+    .stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      padding: 1.6rem 0; margin-top: 3.25rem;
+    }
+    .stat { text-align: center; }
+    .stat-num { display: block; font-size: clamp(1.7rem, 3.5vw, 2.4rem); font-weight: 900; letter-spacing: -.03em; line-height: 1.1; background: linear-gradient(180deg, #fff, #a9e8cf); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .stat-label { display: block; margin-top: .3rem; font-size: .83rem; color: var(--muted); font-weight: 600; }
+
+    /* Marquee */
+    .marquee {
+      overflow: hidden; padding: 1.1rem 0; border-bottom: 1px solid var(--line);
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    }
+    .marquee-track { display: flex; width: max-content; animation: marquee 30s linear infinite; }
+    .marquee-track span { font-size: .82rem; font-weight: 800; letter-spacing: .16em; color: var(--muted); padding-right: 2.5rem; white-space: nowrap; }
+    .marquee-track b { color: var(--accent); font-weight: 800; }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+
+    /* Sections */
+    .section { padding: 5rem 0 1rem; }
+    .sec-head { max-width: 680px; margin-bottom: 2.5rem; }
+    .eyebrow { display: inline-block; font-size: .78rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin-bottom: .7rem; }
+    .sec-head h2 { margin: 0 0 .7rem; font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -.03em; line-height: 1.15; font-weight: 880; }
+    .sec-head p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+
+    /* Feature cards */
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
+    .feature-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 1.5rem 1.4rem; transition: transform .35s var(--ease), border-color .35s var(--ease), background .35s;
+    }
+    .feature-card:hover { transform: translateY(-5px); border-color: rgba(0,217,159,.45); background: rgba(0,217,159,.05); }
+    .icon-box {
+      width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 1rem;
+      background: var(--accent-soft); border: 1px solid rgba(0,217,159,.3); color: var(--accent);
+    }
+    .icon-box.warm { background: rgba(255,122,69,.12); border-color: rgba(255,122,69,.35); color: var(--warm); }
+    .feature-card h3 { margin: 0 0 .5rem; font-size: 1.08rem; letter-spacing: -.015em; }
+    .feature-card h3 code { font-size: .85rem; }
+    .feature-card p { margin: 0; color: var(--muted); font-size: .94rem; }
+
+    /* How it works */
+    .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; margin-bottom: 1.1rem; }
+    .how-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.4rem 1.25rem; position: relative; overflow: hidden; }
+    .how-num { font-size: 2rem; font-weight: 900; letter-spacing: -.03em; color: transparent; -webkit-text-stroke: 1.5px rgba(0,217,159,.55); line-height: 1; display: block; margin-bottom: .8rem; }
+    .how-card h3 { margin: 0 0 .45rem; font-size: 1rem; }
+    .how-card p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .dev-card { background: #04080a; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.4rem 1.5rem; }
+    .dev-head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .dev-head h3 { margin: 0; font-size: 1.12rem; letter-spacing: -.015em; }
+    .dev-head p { margin: .25rem 0 0; color: var(--muted); font-size: .9rem; }
+    .copy-btn {
+      margin-left: auto; background: var(--card); border: 1px solid var(--line); color: var(--ink);
+      font: inherit; font-size: .85rem; font-weight: 700; border-radius: 10px; padding: .5rem .9rem; cursor: pointer;
+      transition: border-color .2s var(--ease), background .2s;
+    }
+    .copy-btn:hover { border-color: rgba(0,217,159,.5); background: var(--accent-soft); }
+    .dev-card pre { margin: 0; }
+    .dev-note { margin: .8rem 0 0; font-size: .82rem; color: var(--muted); }
+
+    /* Analyzer (live demo) — ids/classes below are wired to the page script */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.35rem 1.4rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 18px 44px rgba(0,0,0,.28);
+    }
+    .demo-intro { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: end; margin-bottom: 1.4rem; }
+    .demo-intro .sec-head { margin-bottom: 0; }
+    .live-tag { display: inline-flex; align-items: center; gap: .45rem; font-size: .8rem; font-weight: 800; color: var(--ok); border: 1px solid rgba(46,230,168,.35); background: var(--ok-bg); padding: .4rem .8rem; border-radius: 999px; white-space: nowrap; }
+    .live-tag i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--ok); display: inline-block; box-shadow: 0 0 0 4px rgba(46,230,168,.16); animation: pulseDot 2.2s var(--ease) infinite; }
+    label {
+      display: block;
+      font-size: .8rem;
+      font-weight: 650;
+      color: var(--muted);
+      margin-bottom: .35rem;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; }
+    .row > div { flex: 1 1 180px; }
+    input[type=text], select {
+      width: 100%;
+      padding: .78rem .85rem;
+      border-radius: 12px;
+      border: 1.5px solid var(--line);
+      background: #071009;
+      color: var(--ink);
+      font: inherit;
+      transition: border-color .2s var(--ease), box-shadow .2s var(--ease), transform .15s var(--ease);
+    }
+    input[type=text]::placeholder { color: #5f7668; }
+    input[type=text]:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(0,217,159,.16);
+    }
+    button { font: inherit; }
+    button:active:not(:disabled) { transform: scale(.97); }
+    #go {
+      padding: .82rem 1.3rem;
+      background: linear-gradient(135deg, #00e3a5, #00a877);
+      color: #fff;
+      font-weight: 800;
+      border: 0; cursor: pointer; border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 168, 119, .30);
+      min-width: 124px;
+      transition: transform .15s var(--ease), box-shadow .2s var(--ease), opacity .2s;
+    }
+    #go:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px rgba(0, 168, 119, .38);
+    }
+    #go:disabled { opacity: .65; cursor: wait; transform: none; }
+    .chips { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+    .chips button {
+      background: rgba(255,255,255,.04);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-weight: 650;
+      font-size: .84rem;
+      padding: .48rem .8rem;
+      cursor: pointer;
+      transition: transform .15s var(--ease), background .2s, border-color .2s;
+    }
+    .chips button:hover:not(:disabled) {
+      background: var(--accent-soft);
+      border-color: rgba(0,217,159,.45);
+      transform: translateY(-1px);
+    }
+    .chips button:disabled { opacity: .55; cursor: wait; }
+    #demoBtn {
+      background: rgba(255,122,69,.14) !important;
+      border-color: rgba(255,122,69,.4) !important;
+      color: #ffb37a !important;
+    }
+    /* Loading */
+    #loading { display: none; overflow: hidden; }
+    #loading.on { display: block; }
+    .load-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .85rem; }
+    .spinner {
+      width: 1.35rem; height: 1.35rem; border-radius: 50%;
+      border: 2.5px solid rgba(0,217,159,.25);
+      border-top-color: var(--accent);
+      animation: spin .7s linear infinite;
+      flex: 0 0 auto;
+    }
+    .pulse-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.07); overflow: hidden; margin: .85rem 0 1rem; }
+    .pulse-bar > span {
+      display: block; height: 100%; width: 35%;
+      background: linear-gradient(90deg, var(--accent), var(--warm));
+      border-radius: inherit;
+      animation: slide 1.2s var(--ease) infinite;
+    }
+    .load-steps { list-style: none; padding: 0; margin: 0; }
+    .load-steps li {
+      display: flex; gap: .6rem; align-items: center;
+      padding: .45rem 0; color: var(--muted); font-size: .92rem;
+      opacity: .45; transform: translateX(-6px);
+      transition: opacity .35s var(--ease), transform .35s var(--ease), color .35s;
+    }
+    .load-steps li.on { opacity: 1; transform: none; color: var(--ink); font-weight: 650; }
+    .load-steps li.done { opacity: .85; color: var(--ok); }
+    .dot { width: .55rem; height: .55rem; border-radius: 50%; background: #35503f; flex: 0 0 auto; }
+    .load-steps li.on .dot { background: var(--accent); box-shadow: 0 0 0 4px rgba(0,217,159,.15); }
+    .load-steps li.done .dot { background: var(--ok); }
+    /* Results */
+    #out { display: none; }
+    #out.on { display: block; }
+    .verdict-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1rem 1.15rem;
+      align-items: center;
+      padding: 1.1rem;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      margin-bottom: 1rem;
+    }
+    .verdict-card.ok { background: var(--ok-bg); border-color: rgba(46,230,168,.35); }
+    .verdict-card.warn { background: var(--warn-bg); border-color: rgba(255,176,32,.4); }
+    .verdict-card.bad { background: var(--bad-bg); border-color: rgba(255,112,112,.4); }
+    .gauge {
+      width: 92px; height: 92px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: conic-gradient(var(--gcolor, var(--ok)) calc(var(--p, 0) * 1%), rgba(255,255,255,.09) 0);
+      position: relative;
+      transition: background .6s var(--ease);
+    }
+    .gauge::before {
+      content: "";
+      position: absolute; inset: 8px; border-radius: 50%; background: var(--panel-solid);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+    }
+    .gauge-val {
+      position: relative; z-index: 1; text-align: center;
+      font-weight: 800; font-size: 1.25rem; letter-spacing: -.03em;
+      line-height: 1.05; color: var(--ink);
+    }
+    .gauge-val small { display: block; font-size: .65rem; font-weight: 650; color: var(--muted); }
+    .verdict-title {
+      margin: 0 0 .2rem;
+      font-size: clamp(1.35rem, 3.5vw, 1.7rem);
+      font-weight: 850; letter-spacing: -.02em;
+    }
+    .verdict-card.ok .verdict-title { color: var(--ok); }
+    .verdict-card.warn .verdict-title { color: var(--warn); }
+    .verdict-card.bad .verdict-title { color: var(--bad); }
+    .verdict-meta { margin: 0; color: var(--muted); font-size: .92rem; }
+    .roast { margin: .55rem 0 0; font-weight: 650; color: var(--ink); }
+    .why { margin: 0 0 1rem; }
+    .why h2 { margin: 0 0 .55rem; font-size: 1rem; letter-spacing: -.01em; }
+    .why ol { margin: 0; padding: 0; list-style: none; display: grid; gap: .45rem; }
+    .why li {
+      display: flex; gap: .65rem; align-items: flex-start;
+      padding: .7rem .8rem;
+      border-radius: 12px;
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--line);
+      opacity: 0; transform: translateY(8px);
+      animation: rise .45s var(--ease) forwards;
+    }
+    .why .tag {
+      flex: 0 0 auto;
+      min-width: 2.6rem;
+      text-align: center;
+      font-size: .75rem;
+      font-weight: 800;
+      padding: .2rem .35rem;
+      border-radius: 8px;
+      background: rgba(255,255,255,.06);
+      color: var(--muted);
+    }
+    .why .tag.good { background: var(--ok-bg); color: var(--ok); }
+    .why .tag.risk { background: var(--bad-bg); color: var(--bad); }
+    .why .tag.mid { background: var(--warn-bg); color: var(--warn); }
+    details.adv {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,.03);
+      margin-top: .65rem;
+      overflow: hidden;
+    }
+    details.adv + details.adv { margin-top: .5rem; }
+    details.adv summary {
+      cursor: pointer;
+      padding: .8rem 1rem;
+      font-weight: 750;
+      list-style: none;
+      display: flex; justify-content: space-between; align-items: center;
+      color: var(--ink);
+    }
+    details.adv summary::-webkit-details-marker { display: none; }
+    details.adv summary::after {
+      content: "+";
+      font-size: 1.2rem;
+      color: var(--muted);
+      transition: transform .2s var(--ease);
+    }
+    details.adv[open] summary::after { content: "–"; }
+    .adv-body { padding: 0 1rem 1rem; }
+    .steps { list-style: none; padding: 0; margin: 0; }
+    .steps li {
+      padding: .55rem 0;
+      border-bottom: 1px solid var(--line);
+      font-size: .9rem;
+      opacity: 0; transform: translateY(6px);
+      animation: rise .4s var(--ease) forwards;
+    }
+    .steps li:last-child { border-bottom: 0; }
+    .steps .ok { color: var(--ok); font-weight: 750; }
+    .steps .fail { color: var(--bad); font-weight: 750; }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #020604;
+      border: 1px solid var(--line);
+      color: #b8ecd4;
+      border-radius: 12px;
+      padding: .9rem;
+      font-size: .8rem;
+      overflow: auto;
+      max-height: 360px;
+      margin: 0;
+    }
+    .demo-grid { display: grid; gap: .75rem; }
+    .demo-item {
+      padding: .9rem 1rem; border-radius: 14px; border: 1px solid var(--line);
+      background: rgba(255,255,255,.03);
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: .8em;
+      background: rgba(255,255,255,.07);
+      padding: .1rem .35rem;
+      border-radius: 6px;
+      color: #a7f3d0;
+    }
+    .err {
+      padding: .9rem 1rem;
+      border-radius: 14px;
+      background: var(--bad-bg);
+      border: 1px solid rgba(255,112,112,.4);
+      color: var(--bad);
+      font-weight: 700;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes slide {
+      0% { transform: translateX(-20%); }
+      50% { transform: translateX(180%); }
+      100% { transform: translateX(-20%); }
+    }
+
+    /* Pricing */
+    .bill-toggle { display: inline-flex; align-items: center; gap: .8rem; margin-bottom: 2rem; }
+    .bill-toggle .bill-label { font-weight: 700; color: var(--muted); font-size: .95rem; transition: color .2s; }
+    .bill-toggle .bill-label.active { color: var(--ink); }
+    .bill-toggle .save-pill { font-size: .72rem; font-weight: 800; color: var(--accent); background: var(--accent-soft); border: 1px solid rgba(0,217,159,.3); border-radius: 999px; padding: .15rem .5rem; margin-left: .35rem; vertical-align: middle; }
+    .switch { position: relative; width: 54px; height: 30px; flex: 0 0 auto; }
+    .switch input { opacity: 0; width: 100%; height: 100%; position: absolute; margin: 0; cursor: pointer; }
+    .switch .track {
+      position: absolute; inset: 0; border-radius: 999px; background: rgba(255,255,255,.1);
+      border: 1px solid var(--line); transition: background .25s var(--ease); pointer-events: none;
+    }
+    .switch .track::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+      background: #fff; transition: transform .25s var(--ease);
+    }
+    .switch input:checked + .track { background: var(--accent-deep); }
+    .switch input:checked + .track::after { transform: translateX(24px); }
+    .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .price-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; align-items: stretch; }
+    .price-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 24px;
+      padding: 1.8rem 1.6rem; display: flex; flex-direction: column;
+      transition: transform .35s var(--ease), border-color .35s var(--ease);
+    }
+    .price-card:hover { transform: translateY(-5px); }
+    .price-card.popular {
+      border-color: rgba(0,217,159,.55);
+      background: linear-gradient(180deg, rgba(0,217,159,.10), rgba(255,255,255,.03));
+      box-shadow: 0 24px 54px rgba(0,168,119,.18);
+      position: relative;
+    }
+    .pop-badge {
+      position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(135deg, #00e3a5, #00a877); color: #fff;
+      font-size: .74rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase;
+      padding: .32rem .8rem; border-radius: 999px; white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(0,168,119,.4);
+    }
+    .price-card h3 { margin: 0 0 .35rem; font-size: 1.12rem; }
+    .price-card .plan-sub { margin: 0 0 1.2rem; color: var(--muted); font-size: .9rem; }
+    .price-line { display: flex; align-items: baseline; gap: .35rem; margin-bottom: .25rem; }
+    .price-amt { font-size: 2.6rem; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+    .price-per { color: var(--muted); font-weight: 650; }
+    .price-note { font-size: .82rem; color: var(--muted); margin-bottom: 1.3rem; min-height: 1.3em; }
+    .price-feats { list-style: none; margin: 0 0 1.6rem; padding: 0; display: grid; gap: .6rem; font-size: .93rem; color: var(--muted); }
+    .price-feats li { display: flex; gap: .55rem; align-items: flex-start; }
+    .price-feats .tick { color: var(--accent); font-weight: 900; flex: 0 0 auto; }
+    .price-card .btn { margin-top: auto; justify-content: center; }
+    .pricing-foot { margin-top: 1.4rem; font-size: .85rem; color: var(--muted); text-align: center; }
+
+    /* Testimonials */
+    .testi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
+    .testi-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 1.6rem 1.45rem; margin: 0;
+      transition: transform .35s var(--ease), border-color .35s var(--ease);
+      display: flex; flex-direction: column;
+    }
+    .testi-card:hover { transform: translateY(-5px); border-color: rgba(0,217,159,.4); }
+    .stars { color: var(--warm); letter-spacing: .18em; font-size: .95rem; margin-bottom: .9rem; }
+    .testi-card blockquote { margin: 0 0 1.3rem; font-size: 1rem; line-height: 1.6; flex: 1; }
+    .testi-who { display: flex; align-items: center; gap: .75rem; }
+    .avatar {
+      width: 44px; height: 44px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center;
+      font-weight: 850; font-size: .9rem; color: #fff;
+      background: linear-gradient(135deg, var(--avatar-a, #00a877), var(--avatar-b, #007a5e));
+    }
+    .testi-who .name { font-weight: 800; font-size: .95rem; line-height: 1.3; }
+    .testi-who .role { color: var(--muted); font-size: .82rem; line-height: 1.35; }
+    .testi-foot { margin-top: 1.2rem; font-size: .82rem; color: var(--muted); }
+
+    /* FAQ */
+    .faq-list { max-width: 760px; margin: 0 auto; display: grid; gap: .7rem; }
+    .faq-item { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .faq-item summary {
+      cursor: pointer; padding: 1rem 1.2rem; font-weight: 750; list-style: none;
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary::after { content: "+"; font-size: 1.25rem; color: var(--accent); transition: transform .25s var(--ease); flex: 0 0 auto; }
+    .faq-item[open] summary::after { transform: rotate(45deg); }
+    .faq-body { padding: 0 1.2rem 1.1rem; color: var(--muted); font-size: .94rem; }
+    .faq-body p { margin: 0; }
+
+    /* CTA banner */
+    .cta-banner {
+      margin: 5rem 0 0; border-radius: 28px; text-align: center;
+      padding: 3.2rem 1.5rem;
+      background:
+        radial-gradient(600px 300px at 50% -40%, rgba(0,217,159,.28), transparent 65%),
+        linear-gradient(180deg, rgba(0,217,159,.10), rgba(255,255,255,.02));
+      border: 1px solid rgba(0,217,159,.35);
+    }
+    .cta-banner h2 { margin: 0 0 .7rem; font-size: clamp(1.7rem, 4vw, 2.5rem); letter-spacing: -.03em; font-weight: 900; }
+    .cta-banner p { margin: 0 auto 1.7rem; color: var(--muted); max-width: 52ch; }
+    .cta-banner .tiny { margin: 1rem 0 0; font-size: .82rem; }
+
+    /* Footer */
+    .site-footer { margin-top: 4.5rem; border-top: 1px solid var(--line); padding: 2.8rem 0 2.2rem; }
+    .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 2rem; margin-bottom: 2rem; }
+    .site-footer p { color: var(--muted); font-size: .9rem; margin: .7rem 0 0; max-width: 38ch; }
+    .site-footer h4 { margin: 0 0 .8rem; font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+    .site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+    .site-footer ul a { color: var(--muted); text-decoration: none; font-size: .92rem; font-weight: 600; }
+    .site-footer ul a:hover { color: var(--accent); }
+    .footer-base { border-top: 1px solid var(--line); padding-top: 1.3rem; display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: center; font-size: .84rem; color: var(--muted); }
+    .footer-base .right { margin-left: auto; }
+
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 2.25rem; }
+      .feature-grid, .price-grid, .testi-grid { grid-template-columns: 1fr 1fr; }
+      .steps-grid { grid-template-columns: 1fr 1fr; }
+      .stats { grid-template-columns: 1fr 1fr; gap: 1.4rem 1rem; }
+    }
+    @media (max-width: 760px) {
+      .menu-btn { display: block; }
+      .nav-links {
+        display: none; position: absolute; top: var(--nav-h); left: 1rem; right: 1rem;
+        flex-direction: column; align-items: stretch; gap: .25rem;
+        background: var(--panel-solid); border: 1px solid var(--line); border-radius: 16px;
+        padding: .8rem; box-shadow: 0 24px 50px rgba(0,0,0,.5);
+      }
+      .nav-links.open { display: flex; }
+      .nav-links a { padding: .6rem .7rem; border-radius: 10px; }
+      .nav-links a:hover { background: rgba(255,255,255,.05); }
+      .nav-cta { text-align: center; margin-top: .35rem; }
+      .demo-intro { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .feature-grid, .price-grid, .testi-grid, .steps-grid { grid-template-columns: 1fr; }
+      .verdict-card { grid-template-columns: 1fr; justify-items: start; }
+      .hero { padding-top: 3rem; }
+      .section { padding-top: 3.5rem; }
+      .copy-btn { margin-left: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      [data-reveal] { opacity: 1; transform: none; }
+      .spinner { border-top-color: var(--accent); }
+      .pulse-bar > span { width: 55%; transform: none; }
+      .why li, .steps li { opacity: 1; transform: none; }
+      .marquee-track { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+<a class="skip-link" href="#demo">Skip to the live analyzer</a>
+<div id="scrollProgress" aria-hidden="true"></div>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="NearSight home">
+      <span class="mark" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </span>
+      <span>NearSight<small>NEAR rug-risk agent</small></span>
+    </a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu">☰</button>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#testimonials">Testimonials</a>
+      <a href="#faq">FAQ</a>
+      <a href="#demo" class="nav-cta">Analyze a token</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div data-reveal>
+          <div class="badge"><i></i> NEAR Hackathon 2026 · AI Security &amp; Agent Economy</div>
+          <h1>See the rug <span class="gradient-text">before</span> it pulls you.</h1>
+          <p class="hero-sub"><strong>NearSight</strong> is a read-only crypto-AI agent for NEAR tokens. Paste any NEP-141 token and it discovers the top holders, reads the contract over NEAR RPC, checks market liquidity, and explains a <strong>0–100 rug-risk score</strong> — with every tool step on the record.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#demo">Analyze a token — free
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="#how">See how it works</a>
+          </div>
+          <div class="trust-row" aria-label="Safety promises">
+            <span class="trust-chip"><span class="tick" aria-hidden="true">✓</span> No wallet connect</span>
+            <span class="trust-chip"><span class="tick" aria-hidden="true">✓</span> No sign-up</span>
+            <span class="trust-chip"><span class="tick" aria-hidden="true">✓</span> No keys, ever</span>
+            <span class="trust-chip"><span class="tick" aria-hidden="true">✓</span> Read-only by design</span>
+          </div>
+        </div>
+
+        <div class="showcase" data-reveal style="--d:.12s" aria-label="Example agent runs from the bundled offline demo">
+          <div class="show-head">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="win-title">nearsight — agent run</span>
+            <span class="live-pill">OFFLINE DEMO</span>
+          </div>
+          <ul class="tool-rows">
+            <li><span class="ok-mark">ok</span> discover_holders <code>fastnear</code></li>
+            <li><span class="ok-mark">ok</span> snapshot_token <code>NEAR RPC</code></li>
+            <li><span class="ok-mark">ok</span> market_data <code>DexScreener</code></li>
+            <li><span class="ok-mark">ok</span> score_risk <code>0–100</code></li>
+          </ul>
+          <div class="verdict-rows">
+            <div class="verdict-row good">
+              <div class="v-top"><span class="v-sym">$WAGMI</span><span class="v-label">LOOKS OK</span><span class="v-score">0<span style="font-size:.75rem;color:var(--muted)">/100</span></span></div>
+              <div class="bar-track" aria-hidden="true"><div class="bar-fill good" style="--w:2%"></div></div>
+              <p>Contract locked, holders spread, $80k liquidity. −10 for locked keys.</p>
+            </div>
+            <div class="verdict-row bad">
+              <div class="v-top"><span class="v-sym">$NGMI</span><span class="v-label">RUG RISK</span><span class="v-score">100<span style="font-size:.75rem;color:var(--muted)">/100</span></span></div>
+              <div class="bar-track" aria-hidden="true"><div class="bar-fill bad" style="--w:100%"></div></div>
+              <p>Full-access key (+35), one wallet owns 80% (+30), $1.2k liquidity (+20). Touch grass, not this chart.</p>
+            </div>
+          </div>
+          <p class="show-note">Real fixtures from this repo — <a href="#demo">run the offline demo yourself ↓</a></p>
+        </div>
+      </div>
+
+      <div class="stats" data-reveal aria-label="NearSight in numbers">
+        <div class="stat"><span class="stat-num" data-count="4">4</span><span class="stat-label">Agent tools in every run</span></div>
+        <div class="stat"><span class="stat-num" data-count="100">100</span><span class="stat-label">Point rug-risk score, explained</span></div>
+        <div class="stat"><span class="stat-num" data-count="50">50</span><span class="stat-label">Max holders sampled per scan</span></div>
+        <div class="stat"><span class="stat-num" data-count="0">0</span><span class="stat-label">Wallet connections requested</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>NEP-141 TOKENS <b>✦</b></span><span>NEAR RPC <b>✦</b></span><span>FASTNEAR HOLDERS <b>✦</b></span><span>DEXSCREENER LIQUIDITY <b>✦</b></span><span>0–100 RISK SCORE <b>✦</b></span><span>TOOL-STEP TRACES <b>✦</b></span><span>READ-ONLY BY DESIGN <b>✦</b></span>
+      <span>NEP-141 TOKENS <b>✦</b></span><span>NEAR RPC <b>✦</b></span><span>FASTNEAR HOLDERS <b>✦</b></span><span>DEXSCREENER LIQUIDITY <b>✦</b></span><span>0–100 RISK SCORE <b>✦</b></span><span>TOOL-STEP TRACES <b>✦</b></span><span>READ-ONLY BY DESIGN <b>✦</b></span>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <section class="section" id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <span class="eyebrow">Features</span>
+        <h2 id="features-title">An agent that shows its work</h2>
+        <p>No black-box vibes check. NearSight runs four read-only tools in order, records every step, and turns the evidence into a score you can audit — down to the raw JSON.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card" data-reveal>
+          <div class="icon-box" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16.5 15.2c2.4.3 4.2 1.9 4.8 4.3"/></svg></div>
+          <h3><code>discover_holders</code></h3>
+          <p>Automatic top-holder discovery via FastNEAR, with a NearBlocks fallback — no addresses to paste, no spreadsheets to wrangle.</p>
+        </article>
+        <article class="feature-card" data-reveal style="--d:.08s">
+          <div class="icon-box" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4.5"/></svg></div>
+          <h3><code>snapshot_token</code></h3>
+          <p>Reads the contract over NEAR JSON-RPC: deployed code, access keys, NEP-141 metadata, total supply and live balances.</p>
+        </article>
+        <article class="feature-card" data-reveal style="--d:.16s">
+          <div class="icon-box warm" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/></svg></div>
+          <h3><code>market_data</code></h3>
+          <p>DexScreener liquidity and volume on mainnet, flagged when liquidity is thin or volume looks washed — &gt;20× liquidity raises a hand.</p>
+        </article>
+        <article class="feature-card" data-reveal>
+          <div class="icon-box" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20a8 8 0 1 1 8-8"/><path d="M12 12l4.5-4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></div>
+          <h3><code>score_risk</code> — 0 to 100</h3>
+          <p>Transparent flags, real points: a full-access key costs +35, a top holder over 50% costs +30, locked contracts earn −10. Verdicts: LOOKS OK, CAUTION, RUG RISK.</p>
+        </article>
+        <article class="feature-card" data-reveal style="--d:.08s">
+          <div class="icon-box" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 5l-3 14"/></svg></div>
+          <h3>Explainable, end to end</h3>
+          <p>Every run returns its tool steps, the flags behind the score, a plain-English explanation and the raw JSON. Judges — and traders — can replay the reasoning.</p>
+        </article>
+        <article class="feature-card" data-reveal style="--d:.16s">
+          <div class="icon-box warm" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="currentColor"/></svg></div>
+          <h3>Read-only &amp; key-free</h3>
+          <p>It never asks for a wallet connection, a private key or a signature. Pure Python standard library under the hood — nothing to install, nothing to trust.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <span class="eyebrow">How it works</span>
+        <h2 id="how-title">Four tools. One verdict. Zero hand-waving.</h2>
+        <p>The same pipeline runs in the web UI, the CLI and the JSON API — so what you see here is exactly what the agent does live.</p>
+      </div>
+      <div class="steps-grid">
+        <article class="how-card" data-reveal>
+          <span class="how-num" aria-hidden="true">01</span>
+          <h3>Discover holders</h3>
+          <p>FastNEAR top holders first, NearBlocks as fallback. Up to 50 accounts sampled per scan.</p>
+        </article>
+        <article class="how-card" data-reveal style="--d:.08s">
+          <span class="how-num" aria-hidden="true">02</span>
+          <h3>Snapshot the token</h3>
+          <p>NEAR RPC views for code, keys, <code>ft_metadata</code>, supply and only the balances the indexer missed.</p>
+        </article>
+        <article class="how-card" data-reveal style="--d:.16s">
+          <span class="how-num" aria-hidden="true">03</span>
+          <h3>Check the market</h3>
+          <p>DexScreener liquidity and 24h volume on mainnet — thin pools and wash-trading shapes get flagged.</p>
+        </article>
+        <article class="how-card" data-reveal style="--d:.24s">
+          <span class="how-num" aria-hidden="true">04</span>
+          <h3>Score &amp; explain</h3>
+          <p>Flags become a 0–100 score, a verdict, and a one-line roast. Every step is recorded for review.</p>
+        </article>
+      </div>
+
+      <div class="dev-card" data-reveal>
+        <div class="dev-head">
+          <div>
+            <h3>Kick the tires from your terminal</h3>
+            <p>A tiny JSON API wraps the same agent — <code>/api/analyze</code>, <code>/api/demo</code> and <code>/health</code>.</p>
+          </div>
+          <button class="copy-btn" id="copyBtn" type="button">Copy curl</button>
+        </div>
+        <pre id="curlSnippet">$ curl "https://nearsight.onrender.com/api/analyze?token=wrap.near&amp;network=mainnet"
+# → score 0/100 · LOOKS OK · tools_used: discover_holders, snapshot_token, market_data, score_risk</pre>
+        <p class="dev-note">Free-tier hosting can cold-start, so the first call may take a moment. Read-only — there is no wallet connect on any endpoint.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVE DEMO / ANALYZER -->
+  <section class="section" id="demo" aria-labelledby="demo-title">
+    <div class="wrap">
+      <div class="demo-intro" data-reveal>
+        <div class="sec-head">
+          <span class="eyebrow">Live demo</span>
+          <h2 id="demo-title">Try the agent, right here</h2>
+          <p>Paste a NEP-141 token account, hit Analyze, and watch the four tools run. Loading the offline demo needs no network at all.</p>
+        </div>
+        <span class="live-tag"><i aria-hidden="true"></i> Live on NEAR mainnet &amp; testnet</span>
+      </div>
+
+      <div data-reveal>
+        <section class="card" aria-label="Analyze token">
+          <div class="row">
+            <div>
+              <label for="token">Token account</label>
+              <input id="token" type="text" value="wrap.near" placeholder="wrap.near" autocomplete="off" spellcheck="false" />
+            </div>
+            <div style="flex:0 1 140px">
+              <label for="network">Network</label>
+              <select id="network">
+                <option value="mainnet" selected>mainnet</option>
+                <option value="testnet">testnet</option>
+              </select>
+            </div>
+            <div style="flex:0 0 auto">
+              <label aria-hidden="true">&nbsp;</label>
+              <button id="go" type="button">Analyze</button>
+            </div>
+          </div>
+          <div class="chips">
+            <button type="button" data-t="wrap.near">wrap.near</button>
+            <button type="button" data-t="usdt.tether-token.near">usdt.tether-token.near</button>
+            <button type="button" data-t="blackdragon.tkn.near">blackdragon.tkn.near</button>
+            <button type="button" id="demoBtn">Offline demo</button>
+          </div>
+        </section>
+
+        <section class="card" id="loading" aria-live="polite" aria-busy="true">
+          <div class="load-head">
+            <div class="spinner" aria-hidden="true"></div>
+            <div>
+              <strong id="loadTitle">Checking the token…</strong>
+              <div class="verdict-meta" id="loadSub">Talking to NEAR RPC and holder indexes</div>
+            </div>
+          </div>
+          <div class="pulse-bar" aria-hidden="true"><span></span></div>
+          <ul class="load-steps" id="loadSteps">
+            <li data-i="0"><span class="dot"></span> Discover top holders</li>
+            <li data-i="1"><span class="dot"></span> Snapshot contract &amp; balances</li>
+            <li data-i="2"><span class="dot"></span> Check market liquidity</li>
+            <li data-i="3"><span class="dot"></span> Score risk &amp; explain</li>
+          </ul>
+        </section>
+
+        <section class="card" id="out" aria-live="polite">
+          <div id="summary"></div>
+          <div id="whyWrap" class="why" hidden>
+            <h2>Why this score</h2>
+            <ol id="whyList"></ol>
+          </div>
+          <details class="adv" id="stepsBox" hidden>
+            <summary>Tool steps</summary>
+            <div class="adv-body"><ul class="steps" id="steps"></ul></div>
+          </details>
+          <details class="adv" id="rawBox" hidden>
+            <summary>Raw JSON</summary>
+            <div class="adv-body"><pre id="raw"></pre></div>
+          </details>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section class="section" id="pricing" aria-labelledby="pricing-title">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <span class="eyebrow">Pricing</span>
+        <h2 id="pricing-title">Free to look. Fair to scale.</h2>
+        <p>The hosted demo is free while in preview — no wallet connect, no sign-up, just paste a token. Paid tiers below show the planned shape for API power users.</p>
+      </div>
+
+      <div class="bill-toggle" data-reveal>
+        <span class="bill-label active" id="billMonthly">Monthly</span>
+        <label class="switch" aria-label="Toggle yearly billing">
+          <input type="checkbox" id="billingToggle" />
+          <span class="track"></span>
+        </label>
+        <span class="bill-label" id="billYearly">Yearly<span class="save-pill">save 20%</span></span>
+      </div>
+
+      <div class="price-grid">
+        <article class="price-card" data-reveal>
+          <h3>Starter</h3>
+          <p class="plan-sub">For curious traders and DYOR-ers checking their next ape.</p>
+          <div class="price-line"><span class="price-amt">$<span data-m="0" data-y="0">0</span></span><span class="price-per">/ forever</span></div>
+          <p class="price-note">Free while in preview.</p>
+          <ul class="price-feats">
+            <li><span class="tick" aria-hidden="true">✓</span> Live web analyzer on mainnet &amp; testnet</li>
+            <li><span class="tick" aria-hidden="true">✓</span> Offline demo fixtures, no network needed</li>
+            <li><span class="tick" aria-hidden="true">✓</span> Holder discovery with indexer fallback</li>
+            <li><span class="tick" aria-hidden="true">✓</span> Tool-step trace &amp; raw JSON on every run</li>
+          </ul>
+          <a class="btn btn-ghost" href="#demo">Analyze a token</a>
+        </article>
+
+        <article class="price-card popular" data-reveal style="--d:.08s">
+          <span class="pop-badge">Most popular</span>
+          <h3>Pro</h3>
+          <p class="plan-sub">For active traders and builders who screen tokens daily.</p>
+          <div class="price-line"><span class="price-amt">$<span data-m="12" data-y="9">12</span></span><span class="price-per">/ month</span></div>
+          <p class="price-note" data-bill-note>per month, billed monthly</p>
+          <ul class="price-feats">
+            <li><span class="tick" aria-hidden="true">✓</span> Everything in Starter</li>
+            <li><span class="tick" aria-hidden="true">✓</span> JSON API access (<code>/api/analyze</code>)</li>
+            <li><span class="tick" aria-hidden="true">✓</span> Full 50-holder scans per token</li>
+            <li><span class="tick" aria-hidden="true">✓</span> Market liquidity &amp; wash-trading signals</li>
+            <li><span class="tick" aria-hidden="true">✓</span> CLI runs with agent explanations</li>
+          </ul>
+          <a class="btn btn-primary" href="#demo">Try it free first</a>
+        </article>
+
+        <article class="price-card" data-reveal style="--d:.16s">
+          <h3>Team</h3>
+          <p class="plan-sub">For communities and launchpads screening tokens together.</p>
+          <div class="price-line"><span class="price-amt">$<span data-m="39" data-y="31">39</span></span><span class="price-per">/ month</span></div>
+          <p class="price-note" data-bill-note>per month, billed monthly</p>
+          <ul class="price-feats">
+            <li><span class="tick" aria-hidden="true">✓</span> Everything in Pro</li>
+            <li><span class="tick" aria-hidden="true">✓</span> Shared screening for mod &amp; dev teams</li>
+            <li><span class="tick" aria-hidden="true">✓</span> Testnet + mainnet coverage</li>
+            <li><span class="tick" aria-hidden="true">✓</span> Priority support from the builder</li>
+          </ul>
+          <a class="btn btn-ghost" href="#demo">See the live demo</a>
+        </article>
+      </div>
+      <p class="pricing-foot" data-reveal>Pro &amp; Team are planned tiers shown for this portfolio piece — the analyzer above is the real, free thing. No wallet connect on any plan. Ever.</p>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section class="section" id="testimonials" aria-labelledby="testimonials-title">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <span class="eyebrow">Testimonials</span>
+        <h2 id="testimonials-title">Traders check it before they ape</h2>
+        <p>Built for the exact moment everyone knows too well: a shiny new NEAR token, a ticking chart, and thirty seconds to decide.</p>
+      </div>
+      <div class="testi-grid">
+        <figure class="testi-card" data-reveal>
+          <div class="stars" role="img" aria-label="Rated 5 out of 5 stars">★★★★★</div>
+          <blockquote>“It caught a full-access key on a token I was about to ape into — +35 points and the whole thing made sense. I closed the tab and kept my NEAR.”</blockquote>
+          <figcaption class="testi-who">
+            <span class="avatar" style="--avatar-a:#00c08b;--avatar-b:#007a5e" aria-hidden="true">KO</span>
+            <span><span class="name">Kelechi O.</span><br><span class="role">Meme trader · NEAR ecosystem</span></span>
+          </figcaption>
+        </figure>
+        <figure class="testi-card" data-reveal style="--d:.08s">
+          <div class="stars" role="img" aria-label="Rated 5 out of 5 stars">★★★★★</div>
+          <blockquote>“As a builder launching my first token, I ran NearSight on my own contract first. Locked keys, spread holders, clean metadata — it’s now my pre-launch checklist.”</blockquote>
+          <figcaption class="testi-who">
+            <span class="avatar" style="--avatar-a:#ff7a45;--avatar-b:#d64545" aria-hidden="true">MA</span>
+            <span><span class="name">Mariam A.</span><br><span class="role">Indie token builder</span></span>
+          </figcaption>
+        </figure>
+        <figure class="testi-card" data-reveal style="--d:.16s">
+          <div class="stars" role="img" aria-label="Rated 5 out of 5 stars">★★★★★</div>
+          <blockquote>“I mod a trading community and screen launches all day. The tool-step trace is the killer feature — I can show members exactly why a token scored 80, not just tell them to trust me.”</blockquote>
+          <figcaption class="testi-who">
+            <span class="avatar" style="--avatar-a:#3b82f6;--avatar-b:#1d4ed8" aria-hidden="true">DO</span>
+            <span><span class="name">Daniel O.</span><br><span class="role">Community mod · daily screener</span></span>
+          </figcaption>
+        </figure>
+      </div>
+      <p class="testi-foot" data-reveal>Illustrative testimonials for this portfolio demo — swap in real quotes before a public launch.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <div class="wrap">
+      <div class="sec-head" data-reveal style="margin-left:auto;margin-right:auto;text-align:center">
+        <span class="eyebrow">FAQ</span>
+        <h2 id="faq-title">Questions, answered straight</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item" data-reveal>
+          <summary>Do I need to connect a wallet?</summary>
+          <div class="faq-body"><p>No — never. NearSight is read-only: it calls public NEAR RPC views and public holder/market indexes. There is no wallet connect, no signature prompt and no private key involved on any page or endpoint.</p></div>
+        </details>
+        <details class="faq-item" data-reveal style="--d:.06s">
+          <summary>Which tokens can it check?</summary>
+          <div class="faq-body"><p>NEAR NEP-141 fungible tokens on mainnet or testnet — paste the token account (for example <code>wrap.near</code>) and the agent discovers top holders automatically, with an indexer fallback if the primary source is unavailable.</p></div>
+        </details>
+        <details class="faq-item" data-reveal style="--d:.12s">
+          <summary>How is the 0–100 score calculated?</summary>
+          <div class="faq-body"><p>Transparent weighted flags: full-access keys on the token contract (+35), no deployed code (+50), a whale holding over half the supply (+30), concentrated top-5 holders, thin liquidity and wash-trading volume signals — minus 10 when the contract is properly locked. Every flag and its points are shown under “Why this score”.</p></div>
+        </details>
+        <details class="faq-item" data-reveal style="--d:.18s">
+          <summary>Is this financial advice?</summary>
+          <div class="faq-body"><p>No. NearSight surfaces on-chain and market risk signals so you can do your own research faster. Scores can miss things — contracts can change, markets move. Always DYOR before you ape.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <div class="wrap">
+    <section class="cta-banner" data-reveal aria-labelledby="cta-title">
+      <h2 id="cta-title">Your next token called.<br>Let the agent answer first.</h2>
+      <p>One paste, four read-only tools, and a score that explains itself — free while the demo is in preview.</p>
+      <a class="btn btn-primary" href="#demo">Run NearSight now
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <p class="tiny">No wallet connect · No sign-up · No keys · Not financial advice</p>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="#top" aria-label="NearSight home">
+          <span class="mark" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </span>
+          <span>NearSight<small>NEAR rug-risk agent</small></span>
+        </a>
+        <p>A read-only crypto-AI portfolio build from the NEAR ecosystem: holder discovery, contract snapshots, market checks and an explainable 0–100 risk score. Built for the AI Security &amp; Defense and Agent Economy tracks. Not financial advice.</p>
+      </div>
+      <nav aria-label="Explore">
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#demo">Live analyzer</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#testimonials">Testimonials</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Developers">
+        <h4>Developers</h4>
+        <ul>
+          <li><a href="https://nearsight.onrender.com/api/examples">API examples</a></li>
+          <li><a href="https://nearsight.onrender.com/api/demo">Offline demo JSON</a></li>
+          <li><a href="https://nearsight.onrender.com/health">Health check</a></li>
+          <li><a href="#how">curl quickstart</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="footer-base">
+      <span>© <span id="yearNow">2026</span> NearSight</span>
+      <span>No wallet connect · No sign-up · No keys</span>
+      <span class="right">See the rug before it pulls you.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+const out = document.getElementById('out');
+const loading = document.getElementById('loading');
+const go = document.getElementById('go');
+const tokenEl = document.getElementById('token');
+const netEl = document.getElementById('network');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let loadTimer = null;
+
+document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
+  tokenEl.value = b.dataset.t;
+  netEl.value = 'mainnet';
+  tokenEl.focus();
+}));
+
+document.getElementById('demoBtn').addEventListener('click', async () => {
+  setBusy(true, true);
+  try {
+    let j;
+    try {
+      const r = await fetch('/api/demo');
+      if (!r.ok) throw new Error('demo endpoint unavailable');
+      j = await r.json();
+    } catch (e) {
+      j = embeddedDemo(); // standalone-site fallback: bundled fixtures, no network
+    }
+    renderDemo(j);
+  } catch (e) {
+    showError(String(e));
+  } finally {
+    setBusy(false);
+  }
+});
+
+go.addEventListener('click', async () => {
+  const token = tokenEl.value.trim();
+  if (!token) { tokenEl.focus(); return; }
+  setBusy(true, false);
+  try {
+    const path = `/api/analyze?token=${encodeURIComponent(token)}&network=${encodeURIComponent(netEl.value)}`;
+    let j = null;
+    try {
+      const r = await fetch(path);
+      j = await r.json();
+    } catch (e) { j = null; }
+    if (!j) {
+      // Standalone-site fallback: hosted API (Access-Control-Allow-Origin: *)
+      const r2 = await fetch(`https://nearsight.onrender.com${path}`);
+      j = await r2.json();
+    }
+    render(j);
+  } catch (e) {
+    showError(String(e));
+  } finally {
+    setBusy(false);
+  }
+});
+
+function setBusy(on, offline) {
+  go.disabled = on;
+  document.getElementById('demoBtn').disabled = on;
+  if (on) {
+    out.classList.remove('on');
+    loading.classList.add('on');
+    document.getElementById('loadTitle').textContent = offline ? 'Loading offline demo…' : 'Checking the token…';
+    document.getElementById('loadSub').textContent = offline
+      ? 'Using local fixtures — no RPC'
+      : 'Talking to NEAR RPC and holder indexes';
+    startLoadAnim(offline);
+  } else {
+    loading.classList.remove('on');
+    stopLoadAnim();
+  }
+}
+
+function startLoadAnim(offline) {
+  stopLoadAnim();
+  const items = [...document.querySelectorAll('#loadSteps li')];
+  items.forEach(li => li.classList.remove('on', 'done'));
+  let i = 0;
+  const tick = () => {
+    items.forEach((li, idx) => {
+      li.classList.toggle('done', idx < i);
+      li.classList.toggle('on', idx === i);
+    });
+    i = Math.min(i + 1, items.length - 1);
+  };
+  tick();
+  if (reduceMotion) {
+    items.forEach(li => li.classList.add('on', 'done'));
+    return;
+  }
+  loadTimer = setInterval(tick, offline ? 280 : 900);
+}
+
+function stopLoadAnim() {
+  if (loadTimer) { clearInterval(loadTimer); loadTimer = null; }
+}
+
+function friendlyVerdict(v) {
+  if (v === 'RUG RISK') return 'HIGH RISK';
+  if (v === 'CAUTION') return 'CAUTION';
+  return 'LOOKS OK';
+}
+
+function verdictClass(v) {
+  if (v === 'RUG RISK') return 'bad';
+  if (v === 'CAUTION') return 'warn';
+  return 'ok';
+}
+
+function gaugeColor(v) {
+  if (v === 'RUG RISK') return 'var(--bad)';
+  if (v === 'CAUTION') return 'var(--warn)';
+  return 'var(--ok)';
+}
+
+function showError(msg) {
+  out.classList.add('on');
+  document.getElementById('whyWrap').hidden = true;
+  document.getElementById('stepsBox').hidden = true;
+  document.getElementById('rawBox').hidden = false;
+  document.getElementById('summary').innerHTML = `<div class="err">${escapeHtml(msg)}</div>`;
+  document.getElementById('raw').textContent = '';
+  document.getElementById('steps').innerHTML = '';
+}
+
+function render(j) {
+  out.classList.add('on');
+  const sum = document.getElementById('summary');
+  const whyWrap = document.getElementById('whyWrap');
+  const whyList = document.getElementById('whyList');
+  const stepsBox = document.getElementById('stepsBox');
+  const rawBox = document.getElementById('rawBox');
+
+  if (j.error) {
+    whyWrap.hidden = true;
+    stepsBox.hidden = !(j.steps && j.steps.length);
+    rawBox.hidden = false;
+    sum.innerHTML = `<div class="err">Error: ${escapeHtml(j.error)}</div>
+      <p class="verdict-meta" style="margin-top:.7rem">${escapeHtml(j.explanation || '')}</p>`;
+    fillSteps(j.steps || []);
+    document.getElementById('raw').textContent = JSON.stringify(j, null, 2);
+    return;
+  }
+
+  const r = j.report;
+  const cls = verdictClass(r.verdict);
+  const label = friendlyVerdict(r.verdict);
+  sum.innerHTML = `
+    <div class="verdict-card ${cls}">
+      <div class="gauge" id="gauge" style="--p:0; --gcolor:${gaugeColor(r.verdict)}">
+        <div class="gauge-val"><span id="scoreNum">0</span><small>/100 risk</small></div>
+      </div>
+      <div>
+        <p class="verdict-title">${escapeHtml(label)}</p>
+        <p class="verdict-meta">${escapeHtml(r.symbol || '')} · ${escapeHtml(r.token)} · ${escapeHtml(j.network)} · holders via ${escapeHtml(j.holder_source || '—')}</p>
+        <p class="roast">${escapeHtml(j.roast || '')}</p>
+      </div>
+    </div>`;
+
+  const flags = r.flags || [];
+  whyWrap.hidden = flags.length === 0;
+  whyList.innerHTML = flags.map((f, idx) => {
+    const pts = f.points;
+    const tagCls = pts < 0 ? 'good' : pts >= 15 ? 'risk' : 'mid';
+    const sign = pts > 0 ? '+' : '';
+    return `<li style="animation-delay:${0.05 + idx * 0.07}s">
+      <span class="tag ${tagCls}">${sign}${pts}</span>
+      <span>${escapeHtml(f.msg)}</span>
+    </li>`;
+  }).join('');
+
+  stepsBox.hidden = false;
+  rawBox.hidden = false;
+  fillSteps(j.steps || []);
+  document.getElementById('raw').textContent = JSON.stringify(j, null, 2);
+  animateScore(r.score || 0);
+  out.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+}
+
+function fillSteps(steps) {
+  const el = document.getElementById('steps');
+  el.innerHTML = steps.map((s, idx) =>
+    `<li style="animation-delay:${0.04 + idx * 0.08}s">
+      <span class="${s.ok ? 'ok' : 'fail'}">${s.ok ? 'ok' : 'FAIL'}</span>
+      <b>${escapeHtml(s.tool)}</b> — ${escapeHtml(s.detail)}
+    </li>`
+  ).join('');
+}
+
+function animateScore(target) {
+  const num = document.getElementById('scoreNum');
+  const gauge = document.getElementById('gauge');
+  if (!num || !gauge) return;
+  if (reduceMotion) {
+    num.textContent = String(target);
+    gauge.style.setProperty('--p', String(target));
+    return;
+  }
+  const start = performance.now();
+  const dur = 900;
+  const tick = (now) => {
+    const t = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const val = Math.round(target * eased);
+    num.textContent = String(val);
+    gauge.style.setProperty('--p', String(val));
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// Standalone fallback: same payload /api/demo returns, generated from fixtures/
+const EMBEDDED_DEMO = {"demo": true, "items": [{"fixture": "01_safe.json", "report": {"token": "wagmi.testnet", "symbol": "WAGMI", "score": 0, "verdict": "LOOKS OK", "top_holder_pct": 10.0, "flags": [{"code": "LOCKED", "points": -10, "msg": "No full-access keys: contract is locked"}]}, "roast": "$WAGMI: WAGMI vibes. Contract locked, holders spread. Still DYOR."}, {"fixture": "02_rug.json", "report": {"token": "ngmi.testnet", "symbol": "NGMI", "score": 100, "verdict": "RUG RISK", "top_holder_pct": 80.0, "flags": [{"code": "FULL_ACCESS_KEY", "points": 35, "msg": "1 full-access key(s): owner can redeploy the contract"}, {"code": "NO_ICON", "points": 5, "msg": "No icon in metadata (low-effort launch)"}, {"code": "WHALE", "points": 30, "msg": "Top holder owns 80% of supply"}, {"code": "CONCENTRATED", "points": 10, "msg": "Top 5 sampled holders own 85%"}, {"code": "THIN_LIQ", "points": 20, "msg": "Liquidity only $1,200"}, {"code": "WASH", "points": 10, "msg": "24h volume >20x liquidity (possible wash trading)"}]}, "roast": "$NGMI: NGMI. 1 full-access key(s): owner can redeploy the contract. Touch grass, not this chart."}]};
+function embeddedDemo() { return EMBEDDED_DEMO; }
+
+function renderDemo(j) {
+  out.classList.add('on');
+  document.getElementById('whyWrap').hidden = true;
+  document.getElementById('stepsBox').hidden = true;
+  document.getElementById('rawBox').hidden = false;
+  const parts = (j.items || []).map(it => {
+    const r = it.report;
+    const cls = verdictClass(r.verdict);
+    return `<div class="demo-item">
+      <p class="verdict-title" style="color:var(--${cls === 'ok' ? 'ok' : cls === 'warn' ? 'warn' : 'bad'})">${escapeHtml(friendlyVerdict(r.verdict))}</p>
+      <p class="verdict-meta">${escapeHtml(r.symbol)} · ${r.score}/100</p>
+      <p class="roast">${escapeHtml(it.roast)}</p>
+    </div>`;
+  }).join('');
+  document.getElementById('summary').innerHTML = `<div class="demo-grid">${parts || '<p>No fixtures</p>'}</div>
+    <p class="verdict-meta" style="margin-top:.8rem">Offline fixture demo (no RPC).</p>`;
+  document.getElementById('raw').textContent = JSON.stringify(j, null, 2);
+  document.getElementById('steps').innerHTML = '';
+  out.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+<script>
+(function () {
+  var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Footer year */
+  var yearEl = document.getElementById('yearNow');
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+  /* Mobile menu */
+  var menuBtn = document.getElementById('menuBtn');
+  var navLinks = document.getElementById('navLinks');
+  if (menuBtn && navLinks) {
+    menuBtn.addEventListener('click', function () {
+      var open = navLinks.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', String(open));
+      menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    });
+    navLinks.querySelectorAll('a').forEach(function (a) {
+      a.addEventListener('click', function () {
+        navLinks.classList.remove('open');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+
+  /* Scroll-reveal animations */
+  var revealEls = document.querySelectorAll('[data-reveal]');
+  if (prefersReduced || !('IntersectionObserver' in window)) {
+    revealEls.forEach(function (el) { el.classList.add('in'); });
+  } else {
+    var revealIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          revealIO.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    revealEls.forEach(function (el) { revealIO.observe(el); });
+  }
+
+  /* Animated stat counters */
+  function animateCount(el) {
+    var target = parseInt(el.getAttribute('data-count'), 10);
+    if (isNaN(target)) return;
+    if (prefersReduced) { el.textContent = String(target); return; }
+    var dur = 1200;
+    var start = null;
+    function tick(now) {
+      if (!start) start = now;
+      var t = Math.min(1, (now - start) / dur);
+      var eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = String(Math.round(target * eased));
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  var counters = document.querySelectorAll('.stat-num[data-count]');
+  if ('IntersectionObserver' in window && !prefersReduced) {
+    var countIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          animateCount(entry.target);
+          countIO.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.5 });
+    counters.forEach(function (el) { countIO.observe(el); });
+  }
+
+  /* Reading progress bar */
+  var progress = document.getElementById('scrollProgress');
+  if (progress) {
+    var ticking = false;
+    function updateProgress() {
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      var pct = max > 0 ? (window.scrollY / max) * 100 : 0;
+      progress.style.width = pct + '%';
+      ticking = false;
+    }
+    window.addEventListener('scroll', function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(updateProgress); }
+    }, { passive: true });
+    updateProgress();
+  }
+
+  /* Pricing monthly / yearly toggle */
+  var toggle = document.getElementById('billingToggle');
+  var monthlyLabel = document.getElementById('billMonthly');
+  var yearlyLabel = document.getElementById('billYearly');
+  if (toggle) {
+    toggle.addEventListener('change', function () {
+      var yearly = toggle.checked;
+      document.querySelectorAll('[data-m]').forEach(function (el) {
+        el.textContent = yearly ? el.getAttribute('data-y') : el.getAttribute('data-m');
+      });
+      document.querySelectorAll('[data-bill-note]').forEach(function (el) {
+        el.textContent = yearly ? 'per month, billed yearly' : 'per month, billed monthly';
+      });
+      if (monthlyLabel) monthlyLabel.classList.toggle('active', !yearly);
+      if (yearlyLabel) yearlyLabel.classList.toggle('active', yearly);
+    });
+  }
+
+  /* Copy curl snippet */
+  var copyBtn = document.getElementById('copyBtn');
+  var snippet = document.getElementById('curlSnippet');
+  if (copyBtn && snippet) {
+    var copyTimer = null;
+    copyBtn.addEventListener('click', async function () {
+      var text = snippet.textContent.trim();
+      var ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch (e) { ok = false; }
+      if (!ok) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+      }
+      copyBtn.textContent = ok ? 'Copied ✓' : 'Copy failed — select manually';
+      if (copyTimer) clearTimeout(copyTimer);
+      copyTimer = setTimeout(function () { copyBtn.textContent = 'Copy curl'; }, 2200);
+    });
+  }
+
+  /* Press Enter in the token field to analyze */
+  var tokenInput = document.getElementById('token');
+  var goBtn = document.getElementById('go');
+  if (tokenInput && goBtn) {
+    tokenInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); goBtn.click(); }
+    });
+  }
+})();
+</script>
+</body>
+</html>
